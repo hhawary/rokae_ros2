@@ -37,3 +37,8 @@ rokae_hardware/sdk/lib/**/*.so.*
 
 # Release packaging output
 dist/
+
+# Assistant notes, local network profiles
+CLAUDE.md
+fastdds_peers.xml
+__pycache__/
