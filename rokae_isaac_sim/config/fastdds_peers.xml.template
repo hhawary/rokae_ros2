@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Fast DDS unicast discovery for two machines where multicast does not cross the network.
+     Replace @PEER_IP@ with the other machine's address (or use make_fastdds_profile.sh). -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="unicast_peers" is_default_profile="true">
+    <rtps>
+      <builtin>
+        <initialPeersList>
+          <!-- multicast and loopback keep processes on this machine finding each other -->
+          <locator><udpv4><address>239.255.0.1</address></udpv4></locator>
+          <locator><udpv4><address>127.0.0.1</address></udpv4></locator>
+          <locator><udpv4><address>@PEER_IP@</address></udpv4></locator>
+        </initialPeersList>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>
