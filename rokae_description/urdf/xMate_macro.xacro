@@ -95,6 +95,16 @@
         local_ip="${local_ip}"
         use_fake_hardware="${use_fake_hardware}"
         use_isaac_sim="${use_isaac_sim}"/>
+      <!-- Isaac Sim wrist camera (rokae_isaac_sim/isaac/cr12_isaac_sim.py), 2 cm beyond link6 along
+           the tool axis. link6 already follows the ROS optical convention (z forward), so no rotation. -->
+      <xacro:if value="${use_isaac_sim}">
+        <link name="wrist_camera_optical_frame"/>
+        <joint name="wrist_camera_optical_joint" type="fixed">
+          <parent link="xMateCR12_link6"/>
+          <child link="wrist_camera_optical_frame"/>
+          <origin xyz="0 0 0.02" rpy="0 0 0"/>
+        </joint>
+      </xacro:if>
     </xacro:if>
 
     <xacro:if value="${xMate_type == 'xMateCR18'}">
