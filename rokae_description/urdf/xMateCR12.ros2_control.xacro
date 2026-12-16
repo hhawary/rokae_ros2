@@ -37,32 +37,50 @@
 
       <joint name="joint1">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
       <joint name="joint2">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
       <joint name="joint3">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
       <joint name="joint4">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
       <joint name="joint5">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
       <joint name="joint6">
         <command_interface name="position"/>
-        <state_interface name="position"/>
+        <state_interface name="position">
+          <!-- Defined start value, otherwise the Isaac Sim bridge can send NaN targets at startup -->
+          <param name="initial_value">0.0</param>
+        </state_interface>
         <state_interface name="velocity"/>
       </joint>
 
