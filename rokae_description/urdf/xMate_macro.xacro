@@ -97,6 +97,14 @@
         use_isaac_sim="${use_isaac_sim}"/>
       <!-- Isaac Sim wrist camera (rokae_isaac_sim/isaac/cr12_isaac_sim.py), 2 cm beyond link6 along
            the tool axis. link6 already follows the ROS optical convention (z forward), so no rotation. -->
+      <!-- Controller flange frame. The link6 mesh ends at the link6 frame, 64.5 mm short of the
+           flange reported by the robot controller. Tools mount on this frame. -->
+      <link name="xMateCR12_flange"/>
+      <joint name="xMateCR12_flange_joint" type="fixed">
+        <parent link="xMateCR12_link6"/>
+        <child link="xMateCR12_flange"/>
+        <origin xyz="0 0 0.0645" rpy="0 0 0"/>
+      </joint>
       <xacro:if value="${use_isaac_sim}">
         <link name="wrist_camera_optical_frame"/>
         <joint name="wrist_camera_optical_joint" type="fixed">
