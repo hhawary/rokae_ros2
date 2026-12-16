@@ -5,7 +5,26 @@ from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 
 import os
+import yaml
 import re
+
+
+def load_kinematics_params(path):
+	"""Load a MoveIt kinematics.yaml as node parameters.
+
+	Accepts both a ROS 2 params file ("/**: ros__parameters: ...") and a bare
+	mapping, and nests the result under "robot_description_kinematics", where
+	MoveIt looks for per-group IK solver settings.
+	"""
+	with open(path, "r", encoding="utf-8") as f:
+		data = yaml.safe_load(f) or {}
+	if len(data) == 1:
+		(inner,) = data.values()
+		if isinstance(inner, dict) and "ros__parameters" in inner:
+			data = inner["ros__parameters"]
+	if "robot_description_kinematics" not in data:
+		data = {"robot_description_kinematics": data}
+	return data
 
 
 def launch_setup(context, *args, **kwargs):
@@ -74,7 +93,7 @@ def launch_setup(context, *args, **kwargs):
 		parameters=[
 			robot_description,
 			robot_description_semantic,
-			kinematics_yaml,
+			load_kinematics_params(kinematics_yaml),
 			{
 				"robot_type": LaunchConfiguration("robot_type"),
 				"point_period_s": LaunchConfiguration("point_period_s"),
