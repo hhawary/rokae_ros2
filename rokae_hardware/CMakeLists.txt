@@ -89,6 +89,8 @@ add_executable(stop_motion_demo src/stop_motion_demo.cpp)
 
 add_executable(scene_service src/scene_service.cpp)
 
+add_executable(robot_status_monitor src/robot_status_monitor.cpp)
+
 # -----------------------------------------------------------------------------
 # 4. 为每个节点链接依赖
 # -----------------------------------------------------------------------------
@@ -165,6 +167,11 @@ ament_target_dependencies(stop_motion_demo
   std_msgs
 )
 
+ament_target_dependencies(robot_status_monitor
+  rclcpp
+  sensor_msgs
+)
+
 ament_target_dependencies(
   scene_service
   rclcpp
@@ -186,6 +193,7 @@ foreach(target
     movej_client
     stop_motion_demo
     scene_service
+    robot_status_monitor
 )
   target_include_directories(${target}
     PUBLIC
@@ -236,6 +244,7 @@ target_link_libraries(movej ${COMMON_SDK_LIBS})
 target_link_libraries(rokae_driver ${COMMON_SDK_LIBS})
 target_link_libraries(rokae_driver7 ${COMMON_SDK_LIBS})
 target_link_libraries(stop_motion_demo ${COMMON_SDK_LIBS})
+target_link_libraries(robot_status_monitor ${COMMON_SDK_LIBS})
 
 rosidl_get_typesupport_target(cpp_typesupport_target ${PROJECT_NAME} "rosidl_typesupport_cpp")
 target_link_libraries(scene_service ${cpp_typesupport_target})
@@ -252,6 +261,7 @@ install(TARGETS
   movej_client
   stop_motion_demo
   scene_service
+  robot_status_monitor
   DESTINATION lib/${PROJECT_NAME}
 )
 
