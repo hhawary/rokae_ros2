@@ -7,7 +7,8 @@
       xMate_type
       robot_ip
       local_ip
-      use_fake_hardware:=false">
+      use_fake_hardware:=false
+      use_isaac_sim:=false">
 
     <!-- CR7 -->
     <xacro:if value="${xMate_type == 'xMateCR7'}">
@@ -92,7 +93,8 @@
       <xacro:cr12_ros2_control
         robot_ip="${robot_ip}"
         local_ip="${local_ip}"
-        use_fake_hardware="${use_fake_hardware}"/>
+        use_fake_hardware="${use_fake_hardware}"
+        use_isaac_sim="${use_isaac_sim}"/>
     </xacro:if>
 
     <xacro:if value="${xMate_type == 'xMateCR18'}">

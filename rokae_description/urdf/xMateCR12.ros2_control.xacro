@@ -7,18 +7,27 @@
     robot_ip
     local_ip
     use_fake_hardware:=false
+    use_isaac_sim:=false
     ">
 
     <ros2_control name="rokae_hardware_interface" type="system">
       <hardware>
-        <xacro:if value="${use_fake_hardware}">
+        <!-- Isaac Sim: commands go out on /isaac_joint_commands, state comes back on /isaac_joint_states
+             (published by rokae_isaac_sim/scripts/cr12_isaac_sim.py) -->
+        <xacro:if value="${use_isaac_sim}">
+          <plugin>topic_based_ros2_control/TopicBasedSystem</plugin>
+          <param name="joint_commands_topic">/isaac_joint_commands</param>
+          <param name="joint_states_topic">/isaac_joint_states</param>
+          <param name="sum_wrapped_joint_states">true</param>
+        </xacro:if>
+        <xacro:if value="${use_fake_hardware and not use_isaac_sim}">
           <plugin>mock_components/GenericSystem</plugin>
           <param name="state_following_offset">0.0</param>
           <param name="robot_ip">${robot_ip}</param>
           <param name="local_ip">${local_ip}</param>
           <param name="xMate_type">${xMate_type}</param>
         </xacro:if>
-        <xacro:unless value="${use_fake_hardware}">
+        <xacro:unless value="${use_fake_hardware or use_isaac_sim}">
           <plugin>rokae_hardware/RokaeHardwareInterface6</plugin>
           <param name="robot_ip">${robot_ip}</param>
           <param name="local_ip">${local_ip}</param>

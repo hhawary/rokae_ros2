@@ -31,6 +31,12 @@ def generate_launch_description():
         default_value="false",
         description="If true, ros2_control uses mock hardware (no real robot from driver).",
     )
+    use_isaac_sim_arg = DeclareLaunchArgument(
+        "use_isaac_sim",
+        default_value="false",
+        description="If true (CR12 only), ros2_control drives the arm in NVIDIA Isaac Sim over "
+                    "/isaac_joint_commands and /isaac_joint_states. Overrides use_fake_hardware.",
+    )
     controller_manager_timeout_arg = DeclareLaunchArgument(
         "controller_manager_timeout",
         default_value="120",
@@ -52,6 +58,7 @@ def generate_launch_description():
     robot_ip = LaunchConfiguration("robot_ip")
     local_ip = LaunchConfiguration("local_ip")
     use_fake_hardware = LaunchConfiguration("use_fake_hardware")
+    use_isaac_sim = LaunchConfiguration("use_isaac_sim")
     warehouse_sqlite_path = LaunchConfiguration("warehouse_sqlite_path")
     controller_manager_timeout = LaunchConfiguration("controller_manager_timeout")
     service_call_timeout = LaunchConfiguration("service_call_timeout")
@@ -76,6 +83,8 @@ def generate_launch_description():
         hardware_pkg,
         "config",
         PythonExpression([
+            "'xMate' + '", robot_type, "' + '_isaac_controllers.yaml' "
+            "if '", use_isaac_sim, "' == 'true' else "
             "'xMate' + '", robot_type, "' + '_real_controllers.yaml' "
             "if (('", use_fake_hardware, "' == 'false') and "
             "('", robot_type, "' in ['CR7','CR12','CR18','CR20','ER3','ER7','AR5L','AR5R','Pro3','Pro7','SR3','SR4','SR5'])) "
@@ -90,6 +99,7 @@ def generate_launch_description():
             " robot_ip:=", robot_ip,
             " local_ip:=", local_ip,
             " use_fake_hardware:=", use_fake_hardware,
+            " use_isaac_sim:=", use_isaac_sim,
         ])
     }
 
@@ -157,6 +167,7 @@ def generate_launch_description():
                         ("robot_ip", robot_ip),
                         ("local_ip", local_ip),
                         ("use_fake_hardware", use_fake_hardware),
+                        ("use_isaac_sim", use_isaac_sim),
                         ("warehouse_sqlite_path", warehouse_sqlite_path),
                     ],
                 )
@@ -169,6 +180,7 @@ def generate_launch_description():
         robot_ip_arg,
         local_ip_arg,
         use_fake_hardware_arg,
+        use_isaac_sim_arg,
         warehouse_sqlite_path_arg,
         controller_manager_timeout_arg,
         service_call_timeout_arg,

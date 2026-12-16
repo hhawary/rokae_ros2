@@ -27,6 +27,7 @@ def launch_setup(context, *args, **kwargs):
     local_ip = LaunchConfiguration("local_ip").perform(context)
     warehouse_sqlite_path = LaunchConfiguration("warehouse_sqlite_path").perform(context)
     use_fake_hardware = LaunchConfiguration("use_fake_hardware").perform(context)
+    use_isaac_sim = LaunchConfiguration("use_isaac_sim").perform(context)
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).lower() in ("1", "true", "yes")
     # Mock (GenericSystem) in rokae_moveit_launch: no /clock — MoveIt must use wall time.
     if use_fake_hardware.lower() in ("1", "true", "yes"):
@@ -58,6 +59,7 @@ def launch_setup(context, *args, **kwargs):
                 " local_ip:=", local_ip,
                 # " use_fake_hardware:=true"
                 " use_fake_hardware:=",use_fake_hardware,
+                " use_isaac_sim:=", use_isaac_sim,
             ]),
             value_type=str
         )
@@ -205,6 +207,11 @@ def generate_launch_description():
             "use_fake_hardware",
             default_value="false",
             description="Forwarded to xacro (mock vs real hardware plugin).",
+        ),
+        DeclareLaunchArgument(
+            "use_isaac_sim",
+            default_value="false",
+            description="Forwarded to xacro (Isaac Sim topic-based hardware, CR12 only).",
         ),
         DeclareLaunchArgument(
             "use_sim_time",
