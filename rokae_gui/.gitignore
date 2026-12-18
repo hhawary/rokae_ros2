@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+_rokae_log_/
+logs/
