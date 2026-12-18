@@ -91,6 +91,8 @@ add_executable(scene_service src/scene_service.cpp)
 
 add_executable(robot_status_monitor src/robot_status_monitor.cpp)
 
+add_executable(robot_set_manual src/robot_set_manual.cpp)
+
 # -----------------------------------------------------------------------------
 # 4. 为每个节点链接依赖
 # -----------------------------------------------------------------------------
@@ -194,6 +196,7 @@ foreach(target
     stop_motion_demo
     scene_service
     robot_status_monitor
+    robot_set_manual
 )
   target_include_directories(${target}
     PUBLIC
@@ -245,6 +248,7 @@ target_link_libraries(rokae_driver ${COMMON_SDK_LIBS})
 target_link_libraries(rokae_driver7 ${COMMON_SDK_LIBS})
 target_link_libraries(stop_motion_demo ${COMMON_SDK_LIBS})
 target_link_libraries(robot_status_monitor ${COMMON_SDK_LIBS})
+target_link_libraries(robot_set_manual ${COMMON_SDK_LIBS})
 
 rosidl_get_typesupport_target(cpp_typesupport_target ${PROJECT_NAME} "rosidl_typesupport_cpp")
 target_link_libraries(scene_service ${cpp_typesupport_target})
@@ -262,6 +266,7 @@ install(TARGETS
   stop_motion_demo
   scene_service
   robot_status_monitor
+  robot_set_manual
   DESTINATION lib/${PROJECT_NAME}
 )
 
