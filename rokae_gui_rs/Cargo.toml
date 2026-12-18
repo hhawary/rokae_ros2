@@ -1,0 +1,21 @@
+[package]
+name = "rokae_gui_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rokae control panel, Rust version (egui). Same behaviour and settings file as rokae_gui (Python)."
+license = "Apache-2.0"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "x11", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"
+regex = "1"
+libc = "0.2"
+
+[profile.dev]
+debug = 0              # keeps the build folder small
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
