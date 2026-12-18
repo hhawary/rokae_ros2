@@ -300,7 +300,7 @@ hardware_interface::CallbackReturn RokaeHardwareInterface<DoF>::on_deactivate(co
         rci_.reset();      // 清空智能指针，避免析构后访问
     }
 
-    // Leave the arm safe: stop motion control, power the drives off and go back to manual mode.
+    // Leave the arm safe: stop motion control, select manual mode, then power the drives off.
     // Opt out with <param name="power_off_on_shutdown">false</param> in the ros2_control hardware block.
     bool power_off = true;
     const auto it = info_.hardware_parameters.find("power_off_on_shutdown");
@@ -314,16 +314,26 @@ hardware_interface::CallbackReturn RokaeHardwareInterface<DoF>::on_deactivate(co
             RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: set idle failed: %s", ec_off.message().c_str());
         }
         ec_off.clear();
+        robot_->setOperateMode(rokae::OperateMode::manual, ec_off);
+        const bool manual_first_failed = static_cast<bool>(ec_off);
+        if (manual_first_failed) {
+            RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: manual mode failed: %s; will retry after power off", ec_off.message().c_str());
+        }
+        ec_off.clear();
         robot_->setPowerState(false, ec_off);
         if (ec_off) {
             RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: power off failed: %s", ec_off.message().c_str());
         }
-        ec_off.clear();
-        robot_->setOperateMode(rokae::OperateMode::manual, ec_off);
-        if (ec_off) {
-            RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: manual mode failed: %s", ec_off.message().c_str());
-        } else {
-            RCLCPP_INFO(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: arm powered off, manual mode");
+        if (manual_first_failed) {
+            // Some controllers only accept the mode change with the drives off.
+            ec_off.clear();
+            robot_->setOperateMode(rokae::OperateMode::manual, ec_off);
+            if (ec_off) {
+                RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: manual mode failed again: %s", ec_off.message().c_str());
+            }
+        }
+        if (!ec_off) {
+            RCLCPP_INFO(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: manual mode, arm powered off");
         }
     }
     return hardware_interface::CallbackReturn::SUCCESS;

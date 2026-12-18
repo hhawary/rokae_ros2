@@ -4,7 +4,7 @@
 //
 // Stop any other program that is controlling the arm first (e.g. rokae_moveit_launch.py):
 // it holds the real-time connection and would fight this one.
-// Nothing here moves the arm; it only stops motion control, cuts drive power and selects manual mode.
+// Nothing here moves the arm; it only stops motion control, selects manual mode and then cuts drive power.
 #include <iostream>
 #include <string>
 #include <system_error>
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
     }
 
     if (!yes) {
-      std::cout << "This stops motion control, powers the drives off and selects manual mode.\n"
+      std::cout << "This stops motion control, selects manual mode and then powers the drives off.\n"
                    "Type 'yes' to continue: " << std::flush;
       std::string answer;
       std::getline(std::cin, answer);
@@ -83,13 +83,21 @@ int main(int argc, char **argv) {
     robot.setMotionControlMode(rokae::MotionControlMode::Idle, ec);
     if (ec) std::cerr << "Warning: could not set idle: " << ec.message() << std::endl;
 
+    // Manual mode first, then power off. If the controller refuses the mode change while powered, retry it after.
+    ec.clear();
+    robot.setOperateMode(rokae::OperateMode::manual, ec);
+    const bool manual_first_failed = static_cast<bool>(ec);
+    if (manual_first_failed) std::cerr << "Warning: manual mode failed: " << ec.message() << "; will retry after power off" << std::endl;
+
     ec.clear();
     robot.setPowerState(false, ec);
     if (ec) std::cerr << "Warning: power off failed: " << ec.message() << std::endl;
 
-    ec.clear();
-    robot.setOperateMode(rokae::OperateMode::manual, ec);
-    if (ec) std::cerr << "Warning: manual mode failed: " << ec.message() << std::endl;
+    if (manual_first_failed) {
+      ec.clear();
+      robot.setOperateMode(rokae::OperateMode::manual, ec);
+      if (ec) std::cerr << "Warning: manual mode failed again: " << ec.message() << std::endl;
+    }
 
     const auto after = report("After ");
     if (after.first == rokae::PowerState::off && after.second == rokae::OperateMode::manual) {

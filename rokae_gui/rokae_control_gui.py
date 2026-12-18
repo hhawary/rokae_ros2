@@ -250,14 +250,14 @@ class MainWindow(QtWidgets.QMainWindow):
             return                                              # started meanwhile
         if key == "moveit":
             if not self.ask("Take control of the arm?",
-                            "MoveIt will POWER ON the arm and take over real-time control. On stop it powers the arm "
-                            "off and returns to manual mode.",
+                            "MoveIt will POWER ON the arm and take over real-time control. On stop it selects manual "
+                            "mode, then powers the arm off.",
                             "Be sure the workspace is clear, someone is watching, and the emergency stop is within "
                             "reach. Stop any HMI that is controlling the arm first.", QtWidgets.QMessageBox.Warning):
                 return
         elif key == "manual":
             if not self.ask("Power off the arm?",
-                            "This stops motion control, powers the drives off and selects manual mode.",
+                            "This stops motion control, selects manual mode and then powers the drives off.",
                             "A powered arm may sag when the brakes close. Be sure nothing is in its way.",
                             QtWidgets.QMessageBox.Warning):
                 return
