@@ -71,6 +71,14 @@ class GuiTests(unittest.TestCase):
     def state(self, key):
         return self.win.tasks[key].state
 
+    def test_logos_are_in_the_window(self):
+        self.assertFalse(self.win.windowIcon().isNull(), "window icon missing")
+        pix = self.win.header_logo.pixmap()
+        self.assertIsNotNone(pix)
+        self.assertFalse(pix.isNull(), "header logo missing")
+        self.assertEqual(pix.height(), 60)
+        self.assertIs(self.win.tabs.window(), self.win)
+
     def test_mirror_start_shows_robot_state_and_stops(self):
         self.win.start_task("mirror")
         self.assertTrue(pump(lambda: self.state("mirror") == core.RUNNING))

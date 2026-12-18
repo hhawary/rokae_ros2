@@ -8,6 +8,11 @@ plus a guided Fast DDS setup.
 Settings are kept in `~/.config/rokae_gui/settings.json`, logs of each run in `~/.config/rokae_gui/logs/`
 (last 10 per task). `ROKAE_GUI_CONFIG` changes that folder.
 
+## Logos
+
+The UTM crest (`assets/utm_icon.png`) is the window and taskbar icon. The CAIRO logo (`assets/cairo_logo.png`) is in the
+header bar above the tabs. Replace those two files to change them; the window still starts if they are missing.
+
 ## Control tab
 
 | Card | Runs | Ready when |

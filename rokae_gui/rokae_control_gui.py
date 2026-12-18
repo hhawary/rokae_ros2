@@ -22,6 +22,10 @@ STATE_TEXT = {core.STOPPED: "Stopped", core.STARTING: "Starting...", core.RUNNIN
               core.STOPPING: "Stopping...", core.FAILED: "Failed"}
 ISAAC_TOPICS = ("/isaac_joint_states", "/clock")
 MAX_LOG_FILES = 10
+ASSETS = Path(__file__).resolve().parent / "assets"
+ICON_FILE = ASSETS / "utm_icon.png"      # window and taskbar icon: the UTM crest
+HEADER_LOGO_FILE = ASSETS / "cairo_logo.png"  # shown in the window header: the CAIRO logo
+MAROON = "#5d0020"
 
 
 class Bridge(QtCore.QObject):
@@ -87,8 +91,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.signalled = False
         self.robot_status_time = None
 
+        if ICON_FILE.is_file():
+            self.setWindowIcon(QtGui.QIcon(str(ICON_FILE)))
         self.tabs = QtWidgets.QTabWidget()
-        self.setCentralWidget(self.tabs)
+        body = QtWidgets.QWidget()
+        body_layout = QtWidgets.QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+        body_layout.addWidget(self.build_header())
+        body_layout.addWidget(self.tabs, 1)
+        self.setCentralWidget(body)
         self.tabs.addTab(self.build_control_tab(), "Control")
         self.tabs.addTab(self.build_network_tab(), "Fast DDS")
         self.tabs.addTab(self.build_settings_tab(), "Settings")
@@ -101,6 +113,25 @@ class MainWindow(QtWidgets.QMainWindow):
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(lambda: core.save_settings(self.settings))
         QtCore.QTimer.singleShot(300, self.check_leftovers)
+
+    def build_header(self):
+        """White bar above the tabs: the CAIRO logo on the left, the panel title on the right."""
+        header = QtWidgets.QFrame()
+        header.setObjectName("header")
+        header.setStyleSheet("#header{background:white;border-bottom:3px solid %s;}" % MAROON)
+        row = QtWidgets.QHBoxLayout(header)
+        row.setContentsMargins(14, 6, 14, 6)
+        self.header_logo = QtWidgets.QLabel()
+        pixmap = QtGui.QPixmap(str(HEADER_LOGO_FILE)) if HEADER_LOGO_FILE.is_file() else QtGui.QPixmap()
+        if not pixmap.isNull():
+            self.header_logo.setPixmap(pixmap.scaledToHeight(60, QtCore.Qt.SmoothTransformation))
+            self.header_logo.setToolTip("CAIRO, Universiti Teknologi Malaysia")
+            row.addWidget(self.header_logo)
+        row.addStretch(1)
+        title = QtWidgets.QLabel("Rokae control panel")
+        title.setStyleSheet("color:%s;font-size:18px;font-weight:bold;" % MAROON)
+        row.addWidget(title)
+        return header
 
     # ---------------------------------------------------------------- dialogs (replaced in tests)
     def ask(self, title, text, detail=None, icon=QtWidgets.QMessageBox.Question):
@@ -718,6 +749,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 def main():
     app = QtWidgets.QApplication(sys.argv)
+    if ICON_FILE.is_file():
+        app.setWindowIcon(QtGui.QIcon(str(ICON_FILE)))  # also for the dialogs
     win = MainWindow()
     win.show()
     signal.signal(signal.SIGINT, lambda *_: setattr(win, "signalled", True))
