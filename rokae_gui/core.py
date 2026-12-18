@@ -43,6 +43,7 @@ class Settings:
     robot_type: str = "CR12"
     dof: int = 6
     rviz: bool = True
+    fake_hardware: bool = True           # MoveIt on simulated hardware; off = MoveIt drives the real arm
     ros_domain_id: int = 0
     dds_mode: str = "multicast"          # "multicast" or "unicast"
     peer_ips: str = ""                   # comma separated, used when dds_mode == "unicast"
@@ -356,9 +357,12 @@ def _mirror(s):
 
 
 def _moveit(s):
+    rviz = "rviz:=" + ("true" if s.rviz else "false")
+    if s.fake_hardware:       # simulated arm: nothing connects to the robot
+        return ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=" + s.robot_type,
+                "use_fake_hardware:=true", rviz]
     return ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=" + s.robot_type,
-            "use_fake_hardware:=false", "robot_ip:=" + s.robot_ip, "local_ip:=" + s.local_ip,
-            "rviz:=" + ("true" if s.rviz else "false")]
+            "use_fake_hardware:=false", "robot_ip:=" + s.robot_ip, "local_ip:=" + s.local_ip, rviz]
 
 
 def _relay(s):
@@ -384,7 +388,7 @@ TASKS = {
                       _relay, r"relaying", 15.0,
                       "No joint states yet. Start the mirror and check the Fast DDS tab.", grace=(5.0, 3.0, 2.0)),
     "moveit": TaskSpec("moveit", "MoveIt control (moves the arm)",
-                       "Starts MoveIt and RViz and CONTROLS the real arm. Powers it on; on stop selects manual mode, then powers it off.",
+                       "Starts MoveIt and RViz. With fake hardware (default) the arm is simulated. With it off, CONTROLS the real arm: powers it on; on stop selects manual mode, then powers it off.",
                        _moveit, r"You can start planning now", 90.0,
                        "Still starting. If the log shows a network error, check the robot IP and local IP.",
                        grace=(25.0, 8.0, 3.0), hints=(NETWORK_HINT, ESTOP_HINT)),
@@ -514,22 +518,23 @@ class Task:
 def check_start(key, running, settings):
     """(errors, warnings) for starting `key` while the tasks in `running` are active. Pure, no network."""
     errors, warnings = [], []
-    needs_robot = key in ("mirror", "moveit", "manual")
+    fake = key == "moveit" and settings.fake_hardware        # simulated MoveIt never touches the robot
+    needs_robot = key in ("mirror", "moveit", "manual") and not fake
     if needs_robot and not valid_ipv4(settings.robot_ip):
         errors.append("Robot IP %r is not a valid IPv4 address." % settings.robot_ip)
-    if key in ("moveit", "manual") and not valid_ipv4(settings.local_ip):
+    if key in ("moveit", "manual") and not fake and not valid_ipv4(settings.local_ip):
         errors.append("Local IP %r is not a valid IPv4 address." % settings.local_ip)
     if key in running:
         errors.append("%s is already running." % TASKS[key].title)
-    if key == "moveit" and "mirror" in running:
+    if key == "moveit" and not fake and "mirror" in running:
         errors.append("Stop the mirror first: two programs would hold connections to the arm.")
-    if key == "mirror" and "moveit" in running:
+    if key == "mirror" and "moveit" in running and not settings.fake_hardware:
         errors.append("Stop MoveIt first: two programs would hold connections to the arm.")
-    if key == "manual" and "moveit" in running:
+    if key == "manual" and "moveit" in running and not settings.fake_hardware:
         errors.append("Stop MoveIt first. It holds the real-time connection and would fight this.")
     if key == "relay" and "mirror" not in running:
         warnings.append("The mirror is not running, so /real_joint_states may have no publisher.")
-    if key == "moveit" and "relay" in running:
+    if key == "moveit" and "relay" in running and not fake:
         warnings.append("The relay is running but MoveIt does not publish /real_joint_states.")
     if settings.dds_mode == "unicast":
         if not settings.peers():
@@ -547,6 +552,8 @@ def check_start(key, running, settings):
 def preflight_network(key, settings):
     """(errors, warnings) from quick network checks: this PC has local_ip, the robot answers a ping."""
     errors, warnings = [], []
+    if key == "moveit" and settings.fake_hardware:
+        return errors, warnings                              # nothing to reach
     if key in ("moveit", "manual"):
         mine = [ip for _, ip in local_ipv4_addresses()]
         if settings.local_ip not in mine:

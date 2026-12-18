@@ -8,10 +8,26 @@ plus a guided Fast DDS setup.
 Settings are kept in `~/.config/rokae_gui/settings.json`, logs of each run in `~/.config/rokae_gui/logs/`
 (last 10 per task). `ROKAE_GUI_CONFIG` changes that folder.
 
+## In Docker
+
+    xhost +local:root && docker compose up gui      # from the repository root; rebuild the image once
+
+See the main README. The Rust version of this panel is in `../rokae_gui_rs`.
+
 ## Logos
 
 The UTM crest (`assets/utm_icon.png`) is the window and taskbar icon. The CAIRO logo (`assets/cairo_logo.png`) is in the
 header bar above the tabs. Replace those two files to change them; the window still starts if they are missing.
+
+### Application icon and menu entry
+
+The UTM crest is the application icon (`assets/utm_icon.png`, 512 x 512). To add the panel to the application menu
+and dock with that icon, run once on the PC that shows the window:
+
+    sh rokae_gui/install_launcher.sh            # remove again with --remove
+
+It writes `~/.local/share/applications/rokae-control-panel.desktop` and copies the icon; the entry starts
+`run_panel.sh`, which sources ROS first. You can also start the panel with `rokae_gui/run_panel.sh`.
 
 ## Control tab
 
@@ -19,8 +35,12 @@ header bar above the tabs. Replace those two files to change them; the window st
 |---|---|---|
 | Mirror | `ros2 launch rokae_hardware real_robot_mirror.launch.py` | log shows `Connected: model=` |
 | Relay | `ros2 run rokae_isaac_sim real_to_isaac_relay.py` | log shows `relaying` |
-| MoveIt | `ros2 launch rokae_hardware rokae_moveit_launch.py use_fake_hardware:=false` | `You can start planning now` |
+| MoveIt | `ros2 launch rokae_hardware rokae_moveit_launch.py use_fake_hardware:=true` (default) or `:=false` (real arm) | `You can start planning now` |
 | Set manual | `ros2 run rokae_hardware robot_set_manual ... --yes` | one-shot, shows `power=off mode=manual` |
+
+The checkbox **MoveIt on fake hardware** (Control tab, on by default) runs MoveIt on a simulated arm: no robot IP or
+local IP is needed, nothing connects to the robot, and there is no safety question. Untick it to control the real arm.
+It is locked while MoveIt runs.
 
 Rules enforced before a start:
 - Mirror and MoveIt exclude each other (both own the robot connection).

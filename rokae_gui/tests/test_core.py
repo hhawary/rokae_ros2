@@ -120,7 +120,7 @@ class RuleTests(unittest.TestCase):
         d = tempfile.mkdtemp()
         self.setup = os.path.join(d, "setup.bash")
         Path(self.setup).write_text("true\n")
-        self.s = core.Settings(ros_setup=self.setup, ws_setup=self.setup)
+        self.s = core.Settings(ros_setup=self.setup, ws_setup=self.setup, fake_hardware=False)
 
     def test_moveit_and_mirror_exclude_each_other(self):
         self.assertTrue(core.check_start("moveit", {"mirror"}, self.s)[0])
@@ -314,9 +314,37 @@ class TaskTests(unittest.TestCase):
         self.assertNotIn("t", core._read_state())
 
 
+class FakeHardwareTests(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.mkdtemp()
+        self.setup = os.path.join(d, "setup.bash")
+        Path(self.setup).write_text("true\n")
+
+    def test_fake_hardware_is_the_default(self):
+        self.assertTrue(core.Settings().fake_hardware)
+        self.assertTrue(core.load_settings(Path(tempfile.mkdtemp()) / "none.json").fake_hardware)
+
+    def test_fake_command_has_no_robot_address(self):
+        cmd = core.TASKS["moveit"].build(core.Settings(rviz=False))
+        self.assertIn("use_fake_hardware:=true", cmd)
+        self.assertFalse([c for c in cmd if c.startswith(("robot_ip", "local_ip"))])
+
+    def test_fake_moveit_ignores_robot_rules(self):
+        s = core.Settings(ros_setup=self.setup, ws_setup=self.setup, robot_ip="bad", local_ip="bad")
+        self.assertEqual(core.check_start("moveit", {"mirror"}, s), ([], []))
+        self.assertEqual(core.preflight_network("moveit", s), ([], []))
+        self.assertTrue(core.check_start("mirror", set(), s)[0])           # the mirror still needs a valid robot IP
+
+    def test_fake_moveit_does_not_block_the_real_tasks(self):
+        s = core.Settings(ros_setup=self.setup, ws_setup=self.setup)
+        self.assertEqual(core.check_start("mirror", {"moveit"}, s)[0], [])
+        self.assertEqual(core.check_start("manual", {"moveit"}, s)[0], [])
+
+
 class RealTaskCommandTests(unittest.TestCase):
     def test_commands_match_the_ros_interface(self):
-        s = core.Settings(robot_ip="192.168.2.160", local_ip="192.168.2.100", robot_type="CR12", dof=6, rviz=False)
+        s = core.Settings(robot_ip="192.168.2.160", local_ip="192.168.2.100", robot_type="CR12", dof=6, rviz=False,
+                          fake_hardware=False)
         self.assertEqual(core.TASKS["mirror"].build(s),
                          ["ros2", "launch", "rokae_hardware", "real_robot_mirror.launch.py",
                           "robot_ip:=192.168.2.160", "robot_type:=CR12", "dof:=6", "rviz:=false"])

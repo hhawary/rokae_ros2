@@ -35,7 +35,7 @@ class GuiTests(unittest.TestCase):
     def setUp(self):
         setup = Path(tmp) / "setup.bash"
         setup.write_text("true\n")
-        self.settings = core.Settings(ros_setup=str(setup), ws_setup=str(setup), skip_preflight=True,
+        self.settings = core.Settings(ros_setup=str(setup), ws_setup=str(setup), skip_preflight=True, fake_hardware=False,
                                       profile_path=str(Path(tmp) / "peers.xml"))
         self.saved = {k: s.build for k, s in core.TASKS.items()}
         core.TASKS["mirror"].build = lambda s: ["bash", "-c", "echo 'Connected: model=X'; echo 'power=on mode=auto "
@@ -70,6 +70,31 @@ class GuiTests(unittest.TestCase):
 
     def state(self, key):
         return self.win.tasks[key].state
+
+    def test_fake_hardware_checkbox_starts_without_a_dialog_and_locks_while_running(self):
+        self.assertFalse(self.win.w_fake.isChecked())              # these tests run with fake off
+        self.win.w_fake.setChecked(True)
+        self.assertTrue(self.settings.fake_hardware)
+        self.answer = False
+        self.win.start_task("moveit")
+        self.assertTrue(pump(lambda: self.state("moveit") == core.RUNNING))
+        self.assertEqual(self.asked, [], "no safety question for the simulated arm")
+        self.assertFalse(self.win.danger.isVisibleTo(self.win))
+        self.assertFalse(self.win.w_fake.isEnabled())
+        self.win.stop_task("moveit")
+        self.assertTrue(pump(lambda: self.state("moveit") == core.STOPPED))
+        self.assertTrue(pump(lambda: self.win.w_fake.isEnabled()))
+
+    def test_fake_hardware_is_on_in_a_fresh_window(self):
+        win = gui.MainWindow(core.Settings(ros_setup=self.settings.ros_setup, ws_setup=self.settings.ws_setup))
+        self.assertTrue(win.w_fake.isChecked())
+        win.closing = True
+
+    def test_application_icon_and_identity(self):
+        gui.set_app_identity(app)
+        self.assertFalse(app.windowIcon().isNull(), "application icon missing")
+        self.assertEqual(app.desktopFileName(), "rokae-control-panel")
+        self.assertEqual(app.applicationName(), "rokae-control-panel")
 
     def test_logos_are_in_the_window(self):
         self.assertFalse(self.win.windowIcon().isNull(), "window icon missing")

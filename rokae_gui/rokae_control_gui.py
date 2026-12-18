@@ -26,6 +26,7 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 ICON_FILE = ASSETS / "utm_icon.png"      # window and taskbar icon: the UTM crest
 HEADER_LOGO_FILE = ASSETS / "cairo_logo.png"  # shown in the window header: the CAIRO logo
 MAROON = "#5d0020"
+APP_ID = "rokae-control-panel"  # matches the launcher file written by install_launcher.sh
 
 
 class Bridge(QtCore.QObject):
@@ -160,6 +161,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.robot_banner.setWordWrap(True)
         layout.addWidget(self.robot_banner)
         self.show_robot_status(None)
+        self.w_fake = QtWidgets.QCheckBox("MoveIt on fake hardware (simulated arm, the real robot is not touched)")
+        self.w_fake.setToolTip("On: MoveIt runs on a simulated arm. Off: MoveIt connects to the real robot, "
+                               "powers it on and moves it. Locked while MoveIt is running.")
+        self.w_fake.toggled.connect(self.settings_changed)
+        layout.addWidget(self.w_fake)
 
         grid = QtWidgets.QGridLayout()
         self.cards = {}
@@ -248,7 +254,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if key in self.active_keys():
             return                                              # started meanwhile
-        if key == "moveit":
+        if key == "moveit" and not self.settings.fake_hardware:
             if not self.ask("Take control of the arm?",
                             "MoveIt will POWER ON the arm and take over real-time control. On stop it selects manual "
                             "mode, then powers the arm off.",
@@ -307,7 +313,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.tell("Set manual mode failed", "\n".join(task.tail) or task.hint)
             self.started_with.pop(key, None)
         self.refresh_card(key)
-        self.danger.setVisible(self.tasks["moveit"].state in (core.STARTING, core.RUNNING, core.STOPPING))
+        moveit_active = self.tasks["moveit"].state in (core.STARTING, core.RUNNING, core.STOPPING)
+        self.danger.setVisible(moveit_active and not self.settings.fake_hardware)
+        self.w_fake.setEnabled(not moveit_active)      # the mode cannot change under a running MoveIt
 
     def refresh_card(self, key):
         task = self.tasks[key]
@@ -452,6 +460,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.w_robot_type.setCurrentText(s.robot_type)
         self.w_dof.setCurrentText(str(s.dof))
         self.w_rviz.setChecked(s.rviz)
+        self.w_fake.setChecked(s.fake_hardware)
         self.w_ros_setup.setText(s.ros_setup)
         self.w_ws_setup.setText(s.ws_setup)
         self.w_skip.setChecked(s.skip_preflight)
@@ -466,6 +475,7 @@ class MainWindow(QtWidgets.QMainWindow):
         s.robot_type = self.w_robot_type.currentText()
         s.dof = int(self.w_dof.currentText())
         s.rviz = self.w_rviz.isChecked()
+        s.fake_hardware = self.w_fake.isChecked()
         s.ros_setup = self.w_ros_setup.text().strip()
         s.ws_setup = self.w_ws_setup.text().strip()
         s.skip_preflight = self.w_skip.isChecked()
@@ -747,10 +757,17 @@ class MainWindow(QtWidgets.QMainWindow):
             self.note("DDS check: [%s] %s" % (level, text))
 
 
+def set_app_identity(app):
+    """Application icon (the UTM crest, also used by dialogs) and the name a launcher entry matches."""
+    app.setApplicationName(APP_ID)
+    app.setDesktopFileName(APP_ID)
+    if ICON_FILE.is_file():
+        app.setWindowIcon(QtGui.QIcon(str(ICON_FILE)))
+
+
 def main():
     app = QtWidgets.QApplication(sys.argv)
-    if ICON_FILE.is_file():
-        app.setWindowIcon(QtGui.QIcon(str(ICON_FILE)))  # also for the dialogs
+    set_app_identity(app)
     win = MainWindow()
     win.show()
     signal.signal(signal.SIGINT, lambda *_: setattr(win, "signalled", True))
