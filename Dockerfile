@@ -17,6 +17,7 @@ RUN for f in libxCoreSDK.a libxMateModel.a; do \
 RUN apt-get update \
  && (rosdep init || true) && rosdep update --rosdistro humble \
  && rosdep install --from-paths src --ignore-src -r -y --rosdistro humble --skip-keys warehouse_ros_mongo \
+ && apt-get install -y --no-install-recommends python3-pyqt5 iputils-ping fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 
 RUN source /opt/ros/humble/setup.bash && colcon build

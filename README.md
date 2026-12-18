@@ -1,7 +1,8 @@
 # rokae_ros2: xMate CR12 with MoveIt 2, Isaac Sim and a read-only real-arm mirror
 
 ROKAE's ROS 2 stack for xMate arms, plus changes for the CR12: simulation in NVIDIA Isaac Sim, a
-MoveIt kinematics fix, and a monitor that mirrors a real arm without controlling it.
+MoveIt kinematics fix, a monitor that mirrors a real arm without controlling it, and a control panel (a
+window with buttons, in Python or Rust) to start and stop it all.
 
 The vendor's original README is kept as [README.upstream.md](README.upstream.md) (Chinese).
 
@@ -135,11 +136,65 @@ docker compose run --rm demo joint_s_line  # second terminal; also cartesian_s_l
 | `moveit` | MoveIt 2, ros2_control with mock hardware, RViz |
 | `demo <name>` | A `rokae_example` launch file, CR12 |
 | `isaac` | MoveIt 2 driving Isaac Sim; start the `isaac_assets` container first |
+| `gui` | The control panel window (Python), see [Control panel](#control-panel-gui) |
 | `mirror`, `relay` | Read-only real-arm monitor (`ROBOT_IP` required) and the relay into Isaac Sim |
 
 `RVIZ=false docker compose up moveit` starts the planner without RViz (also `rviz:=false` on `rokae_moveit_launch.py`).
 `ROS_DOMAIN_ID`, `PEER_IP` and `RVIZ` can be set in a `.env` file. Without a display RViz exits and the rest keeps
 running. Run `xhost -local:root` afterwards to remove the window permission.
+
+**Control panel in Docker:** `docker compose up gui` opens the panel window, and the panel starts MoveIt, the mirror and
+the relay itself, inside the same container. Its settings, logs and leftover list are kept in `~/.config/rokae_gui` on the
+host. The image installs `python3-pyqt5` and `ping` for it, so **rebuild the image** (`docker compose build`) after
+updating from a version without the `gui` service. Keep `moveit` and `gui` from running together: the panel starts its
+own MoveIt.
+
+## Control panel (GUI)
+
+A window with buttons for the four things you normally start from terminals. There are two versions with the same
+behaviour, the same settings file (`~/.config/rokae_gui/settings.json`) and the same logs, so you can use either.
+
+| | Python (`rokae_gui/`) | Rust (`rokae_gui_rs/`) |
+| --- | --- | --- |
+| Toolkit | PyQt5 | egui, one self-contained binary |
+| Start | `python3 rokae_gui/rokae_control_gui.py` | `cargo build --release`, then `rokae_gui_rs/target/release/rokae_gui_rs` |
+| Docker | `docker compose up gui` | not in the image; build it on the host |
+| Tests | 62 (logic and window, offscreen) | 25 (logic, processes, task life cycle) |
+| Details | [rokae_gui/README.md](rokae_gui/README.md) | [rokae_gui_rs/README.md](rokae_gui_rs/README.md) |
+
+**Control tab.** Four cards, each with Start/Stop and a log tab:
+
+| Card | Runs | Notes |
+| --- | --- | --- |
+| Mirror (read-only) | `real_robot_mirror.launch.py` | Needs the robot address. Sends no commands. |
+| Relay to Isaac Sim | `real_to_isaac_relay.py` | Warns when the mirror is not running. |
+| MoveIt control | `rokae_moveit_launch.py` | See the fake-hardware box below. |
+| Set manual mode and power off | `robot_set_manual` | One-shot; refused while MoveIt controls the real arm. |
+
+**MoveIt on fake hardware** is a checkbox above the cards, ticked by default. Ticked: MoveIt runs on a simulated arm
+(`use_fake_hardware:=true`), no robot or local IP is needed, nothing connects to a robot and there is no safety question.
+Unticked: MoveIt connects to the real arm, **powers it on and moves it**, so the panel asks for confirmation and shows a red
+bar while it runs. The box is locked while MoveIt runs.
+
+**Rules the panel enforces.** Mirror and real MoveIt exclude each other (both hold the robot connection). The robot IP and
+local IP must be valid and the local IP must belong to this PC. Stopping sends SIGINT to the whole process group, then
+SIGTERM, then SIGKILL, with extra time for MoveIt so it can leave the arm safe. Closing the window stops everything first.
+If the panel was killed, the next start offers to stop the leftover processes.
+
+**Fast DDS tab.** Writes the unicast peer profile for this PC and gives the matching file for the Isaac machine, then checks
+ping, the profile and whether `/isaac_joint_states` or `/clock` are visible.
+
+**Look.** The UTM crest is the window and taskbar icon and the CAIRO logo is in a header bar (`rokae_gui/assets/`). To add the
+Python panel to the application menu with that icon: `sh rokae_gui/install_launcher.sh` (remove with `--remove`).
+
+### Leaving the arm safe
+
+When MoveIt stops, the hardware plugin goes idle, **selects manual mode, then powers the drives off**
+(`on_deactivate`). Set `<param name="power_off_on_shutdown">false</param>` in the ros2_control hardware block to keep the arm
+powered. If the controller refuses manual mode while powered, the mode change is retried after power off. The same order is
+used by `ros2 run rokae_hardware robot_set_manual <robot_ip> <local_ip>` (asks for `yes`, or pass `--yes`), the command
+behind the "Set manual mode" card. This order has not been run on a robot yet: try the first stop with someone at the arm
+and the emergency stop in reach.
 
 ## Run in simulation only (mock hardware)
 
@@ -213,6 +268,7 @@ ros2 run rokae_isaac_sim real_to_isaac_relay.py      # second terminal
 | --- | --- |
 | `robot_type` | Model name; use `CR12` |
 | `use_fake_hardware` | `true`: mock system that echoes commands |
+| `rviz` | `true` (default): start RViz; `false` for the planner only |
 | `use_isaac_sim` | `true`: topic bridge to Isaac Sim or the stub (CR12 only) |
 | `robot_ip`, `local_ip` | Controller and local network card addresses; real arm only |
 
@@ -264,6 +320,9 @@ your own robot. MoveIt's planning tip is unchanged.
 | RViz says no planning library is loaded, after adding a profile | Peer list left out multicast, so local processes did not all find each other | Keep the multicast entry; run `ros2 daemon stop` |
 | Monitor hangs at "Connecting" | Wrong or unreachable controller address | `ping` it first; check you are on its subnet |
 | `sequence size exceeds remaining buffer` | Unknown; seen between a Humble machine and Isaac's bundled Jazzy | Check `/isaac_joint_states` is complete; see limitations |
+| Panel in Docker: no window, or `could not connect to display` | The container may not use your display | Run `xhost +local:root` first and keep `DISPLAY` set; `xhost -local:root` afterwards |
+| Panel: `Local IP ... is not an address of this PC` | The cable or network card is not on the robot network | Fix the connection or the Local IP setting; "fake hardware" needs neither |
+| Panel's log area is empty (Rust version, older build) | The layout pushed it off the bottom of the window | Rebuild; fixed |
 | `pkill -f <name>` kills your own shell | The pattern also matches the command that contains it | Find the process ID first, then `kill` it |
 
 ## Known limitations
@@ -275,7 +334,13 @@ your own robot. MoveIt's planning tip is unchanged.
   incomplete velocity list.
 - `controll_movej.launch.py` and `real_moveit.launch.py` still load kinematics the old way, and the
   CR12 OMPL settings are not applied. Some other models lack the kinematics fix.
-- No unit tests or lint configuration.
+- The control panels have unit tests (Python 62, Rust 25) that use dummy commands; they never contact a robot. The rest of
+  the repository has no unit tests or lint configuration.
+- The `gui` Docker service, the Docker image changes for it and the Rust panel's full release build have not been run:
+  only the Python panel, the Rust debug build and their tests were.
+- Selecting manual mode before power off (see "Leaving the arm safe") has not been run against a real arm.
+- Only the Python panel has a menu-entry installer; the Rust binary registers the same application name, so the entry
+  can point at it.
 - Upstream files contain the vendor's example network addresses as launch defaults and in the Chinese
   documentation. Always pass your own.
 

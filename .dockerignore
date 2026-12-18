@@ -2,6 +2,7 @@
 CLAUDE.md
 .env
 build
+**/target
 install
 log
 **/__pycache__

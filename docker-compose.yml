@@ -18,6 +18,17 @@ services:
     <<: *ros
     command: ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=CR12", "use_fake_hardware:=true", "rviz:=${RVIZ:-true}"]
 
+  # The control panel window (Python/PyQt5): start and stop MoveIt, the mirror and the relay with buttons.
+  #   xhost +local:root && docker compose up gui
+  # MoveIt on fake hardware is ticked by default, so nothing touches a robot until you untick it.
+  gui:
+    <<: *ros
+    profiles: [gui]
+    command: ["python3", "/ws/src/rokae_ros2/rokae_gui/rokae_control_gui.py"]
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${HOME}/.config/rokae_gui:/root/.config/rokae_gui   # settings, logs and leftover list survive restarts
+
   # A demo, while moveit (or isaac) is running:  docker compose run --rm demo joint_s_line
   demo:
     <<: *ros
