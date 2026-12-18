@@ -1,0 +1,49 @@
+x-ros: &ros
+  image: rokae-ros2:humble
+  build: .
+  network_mode: host   # ROS 2 discovery with other containers and machines
+  ipc: host            # Fast DDS shared memory between containers on this host
+  init: true
+  environment:
+    ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
+    PEER_IP: "${PEER_IP:-}"
+    DISPLAY: "${DISPLAY:-}"
+    QT_X11_NO_MITSHM: "1"
+  volumes:
+    - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
+services:
+  # MoveIt 2 and RViz on mock hardware:  docker compose up moveit
+  moveit:
+    <<: *ros
+
+  # A demo, while moveit (or isaac) is running:  docker compose run --rm demo joint_s_line
+  demo:
+    <<: *ros
+    profiles: [tools]
+    entrypoint: ["/entrypoint.sh", "bash", "-c", "ros2 launch rokae_example $$0.launch.py robot_type:=CR12"]
+    command: ["joint_s_line"]
+
+  # MoveIt 2 driving Isaac Sim (start the isaac_assets container first):  docker compose up isaac
+  isaac:
+    <<: *ros
+    profiles: [isaac]
+    command: ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=CR12", "use_isaac_sim:=true"]
+
+  # Read-only mirror of a real arm:  ROBOT_IP=<controller address> docker compose up mirror
+  mirror:
+    <<: *ros
+    profiles: [mirror]
+    command: ["bash", "-c", 'ros2 launch rokae_hardware real_robot_mirror.launch.py robot_ip:="$${ROBOT_IP:?set ROBOT_IP}"']
+    environment:
+      ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
+      PEER_IP: "${PEER_IP:-}"
+      DISPLAY: "${DISPLAY:-}"
+      QT_X11_NO_MITSHM: "1"
+      ROBOT_IP: "${ROBOT_IP:-}"
+
+  # Copy the mirrored joint angles into Isaac Sim, beside mirror:  docker compose up relay
+  relay:
+    <<: *ros
+    profiles: [mirror]
+    command: ["ros2", "run", "rokae_isaac_sim", "real_to_isaac_relay.py"]

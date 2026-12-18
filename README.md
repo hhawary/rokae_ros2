@@ -119,6 +119,27 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
+## Run with Docker (Humble)
+
+Needs Docker with Compose. Add the two SDK libraries first (step 2 above), then:
+
+```bash
+docker compose build
+xhost +local:root                          # lets RViz in the container open a window
+docker compose up moveit                   # MoveIt 2 + RViz on mock hardware
+docker compose run --rm demo joint_s_line  # second terminal; also cartesian_s_line
+```
+
+| Service | What it runs |
+| --- | --- |
+| `moveit` | MoveIt 2, ros2_control with mock hardware, RViz |
+| `demo <name>` | A `rokae_example` launch file, CR12 |
+| `isaac` | MoveIt 2 driving Isaac Sim; start the `isaac_assets` container first |
+| `mirror`, `relay` | Read-only real-arm monitor (`ROBOT_IP` required) and the relay into Isaac Sim |
+
+`ROS_DOMAIN_ID` and `PEER_IP` can be set in a `.env` file. Without a display RViz exits and the rest keeps
+running. Run `xhost -local:root` afterwards to remove the window permission.
+
 ## Run in simulation only (mock hardware)
 
 No robot and no GPU needed.
