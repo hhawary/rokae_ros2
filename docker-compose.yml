@@ -16,6 +16,7 @@ services:
   # MoveIt 2 and RViz on mock hardware:  docker compose up moveit
   moveit:
     <<: *ros
+    command: ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=CR12", "use_fake_hardware:=true", "rviz:=${RVIZ:-true}"]
 
   # A demo, while moveit (or isaac) is running:  docker compose run --rm demo joint_s_line
   demo:
@@ -28,7 +29,7 @@ services:
   isaac:
     <<: *ros
     profiles: [isaac]
-    command: ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=CR12", "use_isaac_sim:=true"]
+    command: ["ros2", "launch", "rokae_hardware", "rokae_moveit_launch.py", "robot_type:=CR12", "use_isaac_sim:=true", "rviz:=${RVIZ:-true}"]
 
   # Read-only mirror of a real arm:  ROBOT_IP=<controller address> docker compose up mirror
   mirror:

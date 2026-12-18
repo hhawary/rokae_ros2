@@ -137,7 +137,8 @@ docker compose run --rm demo joint_s_line  # second terminal; also cartesian_s_l
 | `isaac` | MoveIt 2 driving Isaac Sim; start the `isaac_assets` container first |
 | `mirror`, `relay` | Read-only real-arm monitor (`ROBOT_IP` required) and the relay into Isaac Sim |
 
-`ROS_DOMAIN_ID` and `PEER_IP` can be set in a `.env` file. Without a display RViz exits and the rest keeps
+`RVIZ=false docker compose up moveit` starts the planner without RViz (also `rviz:=false` on `rokae_moveit_launch.py`).
+`ROS_DOMAIN_ID`, `PEER_IP` and `RVIZ` can be set in a `.env` file. Without a display RViz exits and the rest keeps
 running. Run `xhost -local:root` afterwards to remove the window permission.
 
 ## Run in simulation only (mock hardware)

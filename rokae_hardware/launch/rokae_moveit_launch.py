@@ -37,6 +37,11 @@ def generate_launch_description():
         description="If true (CR12 only), ros2_control drives the arm in NVIDIA Isaac Sim over "
                     "/isaac_joint_commands and /isaac_joint_states. Overrides use_fake_hardware.",
     )
+    rviz_arg = DeclareLaunchArgument(
+        name="rviz",
+        default_value="true",
+        description="Start RViz with the MoveIt MotionPlanning panel and the robot model.",
+    )
     controller_manager_timeout_arg = DeclareLaunchArgument(
         "controller_manager_timeout",
         default_value="120",
@@ -59,6 +64,7 @@ def generate_launch_description():
     local_ip = LaunchConfiguration("local_ip")
     use_fake_hardware = LaunchConfiguration("use_fake_hardware")
     use_isaac_sim = LaunchConfiguration("use_isaac_sim")
+    rviz = LaunchConfiguration("rviz")
     warehouse_sqlite_path = LaunchConfiguration("warehouse_sqlite_path")
     controller_manager_timeout = LaunchConfiguration("controller_manager_timeout")
     service_call_timeout = LaunchConfiguration("service_call_timeout")
@@ -168,6 +174,7 @@ def generate_launch_description():
                         ("local_ip", local_ip),
                         ("use_fake_hardware", use_fake_hardware),
                         ("use_isaac_sim", use_isaac_sim),
+                        ("rviz", rviz),
                         ("warehouse_sqlite_path", warehouse_sqlite_path),
                     ],
                 )
@@ -181,6 +188,7 @@ def generate_launch_description():
         local_ip_arg,
         use_fake_hardware_arg,
         use_isaac_sim_arg,
+        rviz_arg,
         warehouse_sqlite_path_arg,
         controller_manager_timeout_arg,
         service_call_timeout_arg,

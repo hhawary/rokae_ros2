@@ -28,6 +28,7 @@ def launch_setup(context, *args, **kwargs):
     warehouse_sqlite_path = LaunchConfiguration("warehouse_sqlite_path").perform(context)
     use_fake_hardware = LaunchConfiguration("use_fake_hardware").perform(context)
     use_isaac_sim = LaunchConfiguration("use_isaac_sim").perform(context)
+    start_rviz = LaunchConfiguration("rviz").perform(context).lower() in ("1", "true", "yes")
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).lower() in ("1", "true", "yes")
     # Mock (GenericSystem) in rokae_moveit_launch: no /clock — MoveIt must use wall time.
     if use_fake_hardware.lower() in ("1", "true", "yes"):
@@ -182,7 +183,7 @@ def launch_setup(context, *args, **kwargs):
             ]
     )
 
-    return [move_group_node, rviz_node]
+    return [move_group_node, rviz_node] if start_rviz else [move_group_node]
 
 
 def generate_launch_description():
@@ -213,6 +214,7 @@ def generate_launch_description():
             default_value="false",
             description="Forwarded to xacro (Isaac Sim topic-based hardware, CR12 only).",
         ),
+        DeclareLaunchArgument("rviz", default_value="true", description="Start RViz."),
         DeclareLaunchArgument(
             "use_sim_time",
             default_value="false",
