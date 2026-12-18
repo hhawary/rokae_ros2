@@ -300,9 +300,32 @@ hardware_interface::CallbackReturn RokaeHardwareInterface<DoF>::on_deactivate(co
         rci_.reset();      // 清空智能指针，避免析构后访问
     }
 
-    // if (robot_) {
-    //     robot_.reset();    // 确保 robot_ 也析构掉
-    // }
+    // Leave the arm safe: stop motion control, power the drives off and go back to manual mode.
+    // Opt out with <param name="power_off_on_shutdown">false</param> in the ros2_control hardware block.
+    bool power_off = true;
+    const auto it = info_.hardware_parameters.find("power_off_on_shutdown");
+    if (it != info_.hardware_parameters.end() && (it->second == "false" || it->second == "0")) {
+        power_off = false;
+    }
+    if (power_off && robot_) {
+        std::error_code ec_off;
+        robot_->setMotionControlMode(rokae::MotionControlMode::Idle, ec_off);
+        if (ec_off) {
+            RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: set idle failed: %s", ec_off.message().c_str());
+        }
+        ec_off.clear();
+        robot_->setPowerState(false, ec_off);
+        if (ec_off) {
+            RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: power off failed: %s", ec_off.message().c_str());
+        }
+        ec_off.clear();
+        robot_->setOperateMode(rokae::OperateMode::manual, ec_off);
+        if (ec_off) {
+            RCLCPP_WARN(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: manual mode failed: %s", ec_off.message().c_str());
+        } else {
+            RCLCPP_INFO(rclcpp::get_logger("RokaeHardwareInterface"), "on_deactivate: arm powered off, manual mode");
+        }
+    }
     return hardware_interface::CallbackReturn::SUCCESS;
 }
 
